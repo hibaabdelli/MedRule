@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedRule — Medical Diagnosis System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0f14;--bg2:#111720;--bg3:#161d28;--surface:#1a2333;--surface2:#1e2a3d;--border:#2a3a52;--border2:#344860;--teal:#0ee6c8;--teal2:#09b39c;--teal-dim:rgba(14,230,200,.08);--blue:#4a9eff;--amber:#f5a623;--red:#ff5f5f;--green:#3ddc97;--text:#e2eaf5;--text2:#8ba3c4;--text3:#5a7899;--r:12px;--rsm:8px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100}
+.logo{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;color:var(--teal);letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.logo-dot{width:8px;height:8px;background:var(--teal);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.htags{display:flex;gap:8px}
+.htag{font-family:'DM Mono',monospace;font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid var(--border2);color:var(--text3)}
+.main{display:grid;grid-template-columns:380px 1fr;min-height:calc(100vh - 64px)}
+.left{background:var(--bg2);border-right:1px solid var(--border);padding:1.5rem;overflow-y:auto;display:flex;flex-direction:column;gap:1.1rem}
+.right{padding:1.5rem;overflow-y:auto;display:flex;flex-direction:column;gap:1.1rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.1rem 1.25rem}
+.ctitle{font-family:'Syne',sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:.8rem;display:flex;align-items:center;gap:8px}
+.ctitle::before{content:'';display:block;width:3px;height:12px;background:var(--teal);border-radius:2px}
+.sym-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sym-btn{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:var(--rsm);border:1px solid var(--border);cursor:pointer;transition:all .18s;background:var(--bg3);user-select:none}
+.sym-btn:hover{border-color:var(--border2);background:var(--surface2)}
+.sym-btn.on{border-color:var(--teal2);background:var(--teal-dim)}
+.sym-btn input{display:none}
+.chk{width:15px;height:15px;border:1.5px solid var(--border2);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .18s;font-size:9px}
+.sym-btn.on .chk{background:var(--teal);border-color:var(--teal);color:#000}
+.sym-icon{font-size:14px}
+.sym-name{font-size:12.5px;color:var(--text)}
+.sym-btn.on .sym-name{color:var(--teal);font-weight:500}
+.mth-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mth-btn{padding:11px 8px;border-radius:var(--rsm);border:1px solid var(--border);background:var(--bg3);cursor:pointer;text-align:center;transition:all .18s;color:var(--text2)}
+.mth-btn:hover{border-color:var(--border2)}
+.mth-btn.on{border-color:var(--teal2);background:var(--teal-dim);color:var(--teal)}
+.mth-label{font-family:'Syne',sans-serif;font-size:12px;font-weight:600;display:block}
+.mth-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:3px;display:block}
+.mth-btn.on .mth-sub{color:var(--teal2)}
+.goal-row{display:flex;gap:8px;align-items:center}
+.goal-row label{font-size:12px;color:var(--text2);white-space:nowrap}
+.gsel{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rsm);color:var(--text);padding:8px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none}
+.gsel:focus{border-color:var(--teal2)}
+.diag-btn{width:100%;padding:13px;background:var(--teal);color:#000;border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.diag-btn:hover{background:#0dd0b5;transform:translateY(-1px)}
+.diag-btn:active{transform:translateY(0)}
+.diag-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.rules-list{display:flex;flex-direction:column;gap:5px}
+.rule-item{display:flex;gap:10px;align-items:flex-start;padding:7px 9px;border-radius:var(--rsm);background:var(--bg3);border:1px solid var(--border);transition:border-color .2s}
+.rule-item.fired{border-color:var(--teal2);background:var(--teal-dim)}
+.rid{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);padding-top:2px;min-width:24px}
+.rbody{flex:1;font-size:12px}
+.rcond{color:var(--blue)}
+.rconc{color:var(--green);font-weight:500}
+.result-hero{display:flex;align-items:center;gap:1.5rem;padding:1.4rem;border-radius:var(--r);border:1px solid var(--border);background:var(--surface)}
+.r-icon{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.r-icon.idle{background:var(--surface2);border:1px solid var(--border)}
+.r-icon.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.3)}
+.r-icon.no{background:rgba(255,95,95,.1);border:1px solid rgba(255,95,95,.3)}
+.r-label{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:4px}
+.r-disease{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--teal);line-height:1.1}
+.r-disease.no{color:var(--red)}
+.r-meta{font-size:12px;color:var(--text3);margin-top:4px}
+.facts-wrap{display:flex;flex-wrap:wrap;gap:6px;min-height:28px}
+.fpill{font-family:'DM Mono',monospace;font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.25);color:var(--blue)}
+.fpill.new{background:rgba(14,230,200,.1);border-color:rgba(14,230,200,.3);color:var(--teal)}
+.steps-list{display:flex;flex-direction:column;gap:0}
+.step-item{display:flex;gap:12px;padding:9px 0 9px 20px;border-left:1px solid var(--border);position:relative}
+.step-dot{position:absolute;left:-5px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--teal);border:2px solid var(--bg2)}
+.step-item.proved .step-dot{background:var(--green)}
+.step-item.failed .step-dot{background:var(--red)}
+.step-item.known .step-dot{background:var(--blue)}
+.step-content{flex:1}
+.step-num{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:2px}
+.step-main{font-size:13px}
+.step-rule{font-family:'DM Mono',monospace;font-size:11px;color:var(--teal2);margin-top:2px}
+.tree-wrap{font-family:'DM Mono',monospace;font-size:12px;line-height:2;color:var(--text2);background:var(--bg3);border-radius:var(--rsm);padding:1rem;max-height:320px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.badge{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;padding:2px 8px;border-radius:20px}
+.bt{background:rgba(14,230,200,.12);color:var(--teal);border:1px solid rgba(14,230,200,.25)}
+.bb{background:rgba(74,158,255,.1);color:var(--blue);border:1px solid rgba(74,158,255,.25)}
+.br{background:rgba(255,95,95,.1);color:var(--red);border:1px solid rgba(255,95,95,.25)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1rem;color:var(--text3);text-align:center;gap:12px}
+.empty-icon{font-size:36px;opacity:.5}
+.empty-text{font-size:13px;max-width:220px;line-height:1.5}
+.info-row{display:flex;gap:6px;align-items:flex-start;padding:8px 10px;border-radius:var(--rsm);background:rgba(14,230,200,.05);border:1px solid rgba(14,230,200,.12);font-size:12px;color:var(--text2);line-height:1.5;margin-top:10px}
+.info-icon{color:var(--teal);flex-shrink:0}
+.reset-btn{background:none;border:1px solid var(--border);color:var(--text3);padding:5px 11px;border-radius:var(--rsm);cursor:pointer;font-size:12px;font-family:'Inter',sans-serif;transition:all .15s}
+.reset-btn:hover{border-color:var(--border2);color:var(--text2)}
+.spinner{display:none;width:18px;height:18px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:900px){.main{grid-template-columns:1fr}.left{border-right:none;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    MedRule
+    <span style="font-size:12px;font-weight:400;color:var(--text3);font-family:Inter,sans-serif;letter-spacing:0">Medical Diagnosis System</span>
+  </div>
+  <div class="htags">
+    <span class="htag">Python + Flask</span>
+    <span class="htag">Forward / Backward</span>
+    <span class="htag">DFS / BFS</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="left">
+
+    <!-- SYMPTOMS -->
+    <div class="card">
+      <div class="ctitle">Patient symptoms</div>
+      <div class="sym-grid" id="sym-grid"></div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+        <span id="sel-count" style="font-size:12px;color:var(--text3)">0 symptoms selected</span>
+        <button class="reset-btn" onclick="clearSyms()">Clear all</button>
+      </div>
+    </div>
+
+    <!-- METHOD -->
+    <div class="card">
+      <div class="ctitle">Inference method</div>
+      <div class="mth-grid" id="mth-grid"></div>
+    </div>
+
+    <!-- GOAL -->
+    <div class="card" id="goal-card">
+      <div class="ctitle">Goal disease (backward chaining)</div>
+      <div class="goal-row">
+        <label>Diagnose for:</label>
+        <select class="gsel" id="goal-sel"></select>
+      </div>
+      <div class="info-row">
+        <span class="info-icon">ℹ</span>
+        <span>Backward chaining will recursively try to <em>prove</em> this goal from your symptoms.</span>
+      </div>
+    </div>
+
+    <!-- RUN -->
+    <button class="diag-btn" id="diag-btn" onclick="runDiagnosis()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-text">⚕ Run Diagnosis</span>
+    </button>
+
+    <!-- RULES -->
+    <div class="card">
+      <div class="ctitle">Knowledge base <span class="badge bb" id="rule-count"></span></div>
+      <div class="rules-list" id="rules-list"></div>
+    </div>
+
+  </div>
+
+  <div class="right">
+
+    <!-- RESULT HERO -->
+    <div class="result-hero">
+      <div class="r-icon idle" id="r-icon">🔬</div>
+      <div>
+        <div class="r-label">DIAGNOSIS RESULT</div>
+        <div class="r-disease" id="r-disease" style="color:var(--text3)">Awaiting input</div>
+        <div class="r-meta" id="r-meta">Select symptoms and choose an inference method</div>
+      </div>
+    </div>
+
+    <!-- FACTS -->
+    <div class="card">
+      <div class="ctitle">Working memory <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);text-transform:none;letter-spacing:0;font-weight:400;margin-left:4px">initial + derived</span></div>
+      <div class="facts-wrap" id="facts-display">
+        <span style="font-size:12px;color:var(--text3)">No facts yet.</span>
+      </div>
+    </div>
+
+    <!-- STEPS -->
+    <div class="card">
+      <div class="ctitle">Inference trace <span id="steps-badge"></span></div>
+      <div id="steps-display">
+        <div class="empty-state">
+          <div class="empty-icon">🧬</div>
+          <div class="empty-text">Inference steps will appear here after running a diagnosis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREE -->
+    <div class="card">
+      <div class="ctitle">Search tree / traversal log</div>
+      <div class="tree-wrap" id="tree-display">// Run a diagnosis to see the search tree...</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ICONS = {fever:'🌡️',cough:'😮‍💨',fatigue:'😴',headache:'🤕',sore_throat:'🤧',body_ache:'🦴',runny_nose:'💧',loss_of_taste:'👅',shortness_of_breath:'🫁',chills:'🥶'};
+const SYM_LABELS = {fever:'Fever',cough:'Cough',fatigue:'Fatigue',headache:'Headache',sore_throat:'Sore Throat',body_ache:'Body Ache',runny_nose:'Runny Nose',loss_of_taste:'Loss of Taste',shortness_of_breath:'Breathlessness',chills:'Chills'};
+const D_ICONS = {flu:'🤒',severe_flu:'🤒',cold:'🤧',sinusitis:'😶‍🌫️',covid:'🦠',severe_covid:'🦠',malaria:'🦟',severe_malaria:'🦟',strep_throat:'😫',pneumonia:'🫁'};
+const METHODS = [
+  {id:'fwd_dfs',label:'Forward + DFS', sub:'Data-driven · Depth-first',   bwd:false},
+  {id:'fwd_bfs',label:'Forward + BFS', sub:'Data-driven · Breadth-first', bwd:false},
+  {id:'bwd_dfs',label:'Backward + DFS',sub:'Goal-driven · Depth-first',   bwd:true},
+  {id:'bwd_bfs',label:'Backward + BFS',sub:'Goal-driven · Breadth-first', bwd:true},
+];
+
+let meta = {};
+let selMethod = 'fwd_dfs';
+
+async function loadMeta() {
+  const r = await fetch('/api/metadata');
+  meta = await r.json();
+
+  // Symptoms
+  const sg = document.getElementById('sym-grid');
+  meta.symptoms.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'sym-btn'; d.id = 'sb-'+s;
+    d.innerHTML = `<input type="checkbox" id="cb-${s}"><div class="chk" id="chk-${s}">✓</div><span class="sym-icon">${ICONS[s]||'💊'}</span><span class="sym-name">${SYM_LABELS[s]||s}</span>`;
+    d.onclick = () => toggleSym(s);
+    sg.appendChild(d);
+  });
+
+  // Methods
+  const mg = document.getElementById('mth-grid');
+  METHODS.forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'mth-btn'+(m.id===selMethod?' on':''); d.id='mb-'+m.id;
+    d.innerHTML = `<span class="mth-label">${m.label}</span><span class="mth-sub">${m.sub}</span>`;
+    d.onclick = () => pickMethod(m.id);
+    mg.appendChild(d);
+  });
+
+  // Goal select
+  const gs = document.getElementById('goal-sel');
+  meta.diseases.forEach(d => {
+    const o = document.createElement('option');
+    o.value = d; o.textContent = meta.disease_labels[d]||d; gs.appendChild(o);
+  });
+
+  // Rules
+  renderRules([]);
+  document.getElementById('rule-count').textContent = meta.rules.length+' rules';
+  updateGoalCard();
+}
+
+function toggleSym(s) {
+  const btn = document.getElementById('sb-'+s);
+  btn.classList.toggle('on');
+  document.getElementById('cb-'+s).checked = btn.classList.contains('on');
+  updateCount();
+}
+function clearSyms() {
+  document.querySelectorAll('.sym-btn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.sym-btn input').forEach(c=>c.checked=false);
+  updateCount();
+}
+function updateCount() {
+  const n = document.querySelectorAll('.sym-btn.on').length;
+  document.getElementById('sel-count').textContent = n+' symptom'+(n!==1?'s':'')+' selected';
+}
+function pickMethod(id) {
+  selMethod = id;
+  document.querySelectorAll('.mth-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('mb-'+id).classList.add('on');
+  updateGoalCard();
+}
+function updateGoalCard() {
+  const m = METHODS.find(m=>m.id===selMethod);
+  const gc = document.getElementById('goal-card');
+  gc.style.opacity = m.bwd?'1':'0.35';
+  gc.style.pointerEvents = m.bwd?'auto':'none';
+}
+function renderRules(fired) {
+  document.getElementById('rules-list').innerHTML = (meta.rules||[]).map(r=>`
+    <div class="rule-item${fired.includes(r.id)?' fired':''}">
+      <span class="rid">${r.id}</span>
+      <span class="rbody">
+        <span class="rcond">IF ${r.conditions.join(' ∧ ')}</span>
+        <span style="color:var(--text3)"> → </span>
+        <span class="rconc">THEN ${r.conclusion}</span>
+      </span>
+    </div>`).join('');
+}
+
+async function runDiagnosis() {
+  const syms = [...document.querySelectorAll('.sym-btn.on')].map(b=>b.id.replace('sb-',''));
+  if (!syms.length) { alert('Select at least one symptom.'); return; }
+
+  const btn = document.getElementById('diag-btn');
+  const spinner = document.getElementById('spinner');
+  const btnText = document.getElementById('btn-text');
+  btn.disabled = true; spinner.style.display='block'; btnText.textContent='Diagnosing...';
+
+  const body = { symptoms: syms, method: selMethod, goal: document.getElementById('goal-sel').value };
+
+  try {
+    const res = await fetch('/api/diagnose', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const data = await res.json();
+    if (data.error) { alert('Error: '+data.error); return; }
+    renderResult(data, syms);
+  } catch(e) { alert('Request failed: '+e); }
+  finally { btn.disabled=false; spinner.style.display='none'; btnText.textContent='⚕ Run Diagnosis'; }
+}
+
+function renderResult(data, initial) {
+  const diseases = data.diseases || [];
+  const top = diseases[diseases.length-1];
+  const icon = document.getElementById('r-icon');
+  const dis  = document.getElementById('r-disease');
+  const meta2 = document.getElementById('r-meta');
+
+  if (top) {
+    icon.className='r-icon ok'; icon.textContent=D_ICONS[top]||'⚕️';
+    dis.className='r-disease'; dis.textContent=meta.disease_labels[top]||top.replace(/_/g,' ');
+    meta2.textContent=`${data.method} · ${data.steps.length} step(s)`;
+  } else {
+    icon.className='r-icon no'; icon.textContent='🚫';
+    dis.className='r-disease no'; dis.textContent='No diagnosis';
+    meta2.textContent='No rules could fire from selected symptoms.';
+  }
+
+  // Facts
+  const derived = (data.derived||[]).filter(f=>!initial.includes(f));
+  const fw = document.getElementById('facts-display');
+  fw.innerHTML = initial.map(f=>`<span class="fpill">${f.replace(/_/g,' ')}</span>`).join('')
+    + derived.map(f=>`<span class="fpill new">⊕ ${f.replace(/_/g,' ')}</span>`).join('');
+
+  // Steps
+  const sd = document.getElementById('steps-display');
+  const steps = data.steps || [];
+  if (!steps.length) {
+    sd.innerHTML='<div class="empty-state"><div class="empty-icon">🚫</div><div class="empty-text">No rules fired.</div></div>';
+  } else {
+    const isForward = selMethod.startsWith('fwd');
+    sd.innerHTML = `<div class="steps-list">${steps.map((s,i)=>{
+      if (isForward) {
+        return `<div class="step-item">
+          <div class="step-dot"></div>
+          <div class="step-content">
+            <div class="step-num">Step ${s.step} · Cycle ${s.cycle}</div>
+            <div class="step-main"><span style="color:var(--blue)">${s.conditions.map(c=>c.replace(/_/g,' ')).join(' + ')}</span> → <strong style="color:var(--teal)">${(meta.disease_labels[s.derived]||s.derived).replace(/_/g,' ')}</strong></div>
+            <div class="step-rule">${s.rule_id}: ${s.conditions.join(' ∧ ')} → ${s.derived}</div>
+          </div></div>`;
+      } else {
+        const cls = s.status==='proved'?'proved':s.status==='fail'?'failed':'known';
+        const badge = s.status==='proved'?'<span class="badge bt">proved</span>':s.status==='known'?'<span class="badge bb">known</span>':'<span class="badge br">failed</span>';
+        const pad = (s.depth||0)*14;
+        return `<div class="step-item ${cls}">
+          <div class="step-dot"></div>
+          <div class="step-content" style="padding-left:${8+pad}px">
+            <div class="step-num">Step ${i+1} · Depth ${s.depth||0}</div>
+            <div class="step-main">${badge} <strong>${(meta.disease_labels[s.goal]||s.goal||'').replace(/_/g,' ')}</strong>${s.rule_id?` via <span style="color:var(--text3)">${s.rule_id}</span>`:''}</div>
+            ${s.conditions?`<div class="step-rule">${s.conditions.join(' ∧ ')} → ${s.goal}</div>`:''}
+          </div></div>`;
+      }
+    }).join('')}</div>`;
+  }
+
+  // Search tree
+  document.getElementById('tree-display').textContent = (data.tree||[]).join('\n');
+
+  // Highlight rules
+  renderRules(data.fired_rules||[]);
+
+  // Badge
+  document.getElementById('steps-badge').innerHTML = selMethod.startsWith('fwd')
+    ? `<span class="badge bt">${steps.length} rules fired</span>`
+    : `<span class="badge bt">${steps.filter(s=>s.status==='proved').length} proved</span> <span class="badge br">${steps.filter(s=>s.status==='fail').length} failed</span>`;
+}
+
+loadMeta();
+</script>
+</body>
+</html>
